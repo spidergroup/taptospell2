@@ -246,7 +246,11 @@ export function App({ initialPath, initialRoute }: AppProps = {}) {
       const firstWordObj = gameStateRef.current.currentLevelWords[0];
       if (firstWordObj?.w) {
         speakTimeoutRef.current = setTimeout(
-          () => playWordAudio(firstWordObj.w, firstWordObj.audio, firstWordObj.examples?.[0]),
+          () =>
+            playWordAudio(firstWordObj.w, firstWordObj.audio, firstWordObj.examples?.[0], {
+              grade: directSeoRoute.grade,
+              exampleIndex: 0,
+            }),
           300
         );
       }
@@ -268,12 +272,17 @@ export function App({ initialPath, initialRoute }: AppProps = {}) {
   }, [clearAllTimers]);
 
   const scheduleAutoSpeak = useCallback(
-    (word: string, customAudio?: string, exampleSentence?: string) => {
+    (
+      word: string,
+      customAudio?: string,
+      exampleSentence?: string,
+      options?: { grade?: number | string; exampleIndex?: number }
+    ) => {
       if (speakTimeoutRef.current) {
         clearTimeout(speakTimeoutRef.current);
       }
       speakTimeoutRef.current = setTimeout(() => {
-        playWordAudio(word, customAudio, exampleSentence);
+        playWordAudio(word, customAudio, exampleSentence, options);
       }, 300);
     },
     []
@@ -294,7 +303,10 @@ export function App({ initialPath, initialRoute }: AppProps = {}) {
 
       const currentWordObj = prepared.currentLevelWords[prepared.wordIndex];
       if (currentWordObj?.w) {
-        scheduleAutoSpeak(currentWordObj.w, currentWordObj.audio, currentWordObj.examples?.[0]);
+        scheduleAutoSpeak(currentWordObj.w, currentWordObj.audio, currentWordObj.examples?.[0], {
+          grade: prepared.grade,
+          exampleIndex: 0,
+        });
       }
     },
     [scheduleAutoSpeak, syncUrlAndSeo]
@@ -620,7 +632,7 @@ export function App({ initialPath, initialRoute }: AppProps = {}) {
     const current = gameStateRef.current;
     const wordObj = current.currentLevelWords[current.wordIndex];
     if (wordObj?.w) {
-      playWordAudio(wordObj.w, wordObj.audio);
+      playWordAudio(wordObj.w, wordObj.audio, undefined, { grade: current.grade });
     }
   }, []);
 
@@ -629,9 +641,13 @@ export function App({ initialPath, initialRoute }: AppProps = {}) {
     const wordObj = current.currentLevelWords[current.wordIndex];
     const sentence = wordObj?.examples?.[0];
     if (sentence) {
-      playSentenceAudio(sentence);
+      playSentenceAudio(sentence, {
+        grade: current.grade,
+        word: wordObj.w,
+        exampleIndex: 0,
+      });
     } else if (wordObj?.w) {
-      playWordAudio(wordObj.w, wordObj.audio);
+      playWordAudio(wordObj.w, wordObj.audio, undefined, { grade: current.grade });
     }
   }, []);
 

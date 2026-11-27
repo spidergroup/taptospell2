@@ -321,4 +321,60 @@ describe('audio.ts — Web Audio API Synthesizer & Web Speech API TTS', () => {
 
     vi.useRealTimers();
   });
+
+  it('prioritizes /voices/grade1/<WORD>.mp3 and _example1/_example2.mp3 for grade 1 only, with fallback', async () => {
+    vi.useFakeTimers();
+    const createdAudios: Array<{ src: string; listeners: Record<string, Function[]> }> = [];
+
+    class MockAudio {
+      src: string;
+      currentTime = 0;
+      listeners: Record<string, Function[]> = {};
+      play = vi.fn().mockResolvedValue(undefined);
+      pause = vi.fn();
+      constructor(src: string) {
+        this.src = src;
+        createdAudios.push({ src, listeners: this.listeners });
+      }
+      addEventListener(event: string, handler: Function) {
+        if (!this.listeners[event]) this.listeners[event] = [];
+        this.listeners[event].push(handler);
+      }
+    }
+
+    Object.defineProperty(globalThis, 'Audio', {
+      value: MockAudio,
+      configurable: true,
+      writable: true,
+    });
+
+    const { registerGrade1VoiceAudio, registerCustomWordAudio, registerCustomSentenceAudio } =
+      await import('./audio');
+    registerGrade1VoiceAudio(['A.mp3', 'ALL.mp3', 'ALL_example1.mp3', 'ALL_example2.mp3']);
+    registerCustomWordAudio(['all']);
+    registerCustomSentenceAudio([]);
+
+    // Grade 1: plays /voices/grade1/ALL.mp3 then chains /voices/grade1/ALL_example1.mp3
+    playWordAudio('ALL', undefined, 'All of my toys are here.', { grade: 1, exampleIndex: 0 });
+    expect(createdAudios).toHaveLength(1);
+    expect(createdAudios[0].src).toBe('/voices/grade1/ALL.mp3');
+
+    createdAudios[0].listeners['ended']?.forEach((cb) => cb());
+    vi.advanceTimersByTime(250);
+
+    expect(createdAudios).toHaveLength(2);
+    expect(createdAudios[1].src).toBe('/voices/grade1/ALL_example1.mp3');
+
+    // Direct sentence tap for example2
+    playSentenceAudio('We can eat all the cake.', { grade: 1, word: 'ALL', exampleIndex: 1 });
+    expect(createdAudios).toHaveLength(3);
+    expect(createdAudios[2].src).toBe('/voices/grade1/ALL_example2.mp3');
+
+    // Grade 2: should NOT use /voices/grade1/, uses standard /audio/words/all.mp3
+    playWordAudio('ALL', undefined, undefined, { grade: 2 });
+    expect(createdAudios).toHaveLength(4);
+    expect(createdAudios[3].src).toBe('/audio/words/all.mp3');
+
+    vi.useRealTimers();
+  });
 });

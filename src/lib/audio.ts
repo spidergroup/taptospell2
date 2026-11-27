@@ -10,6 +10,8 @@ let manifestLoaded = false;
 let customAudioWords = new Set<string>();
 let sentenceManifestLoaded = false;
 let customAudioSentences = new Set<string>();
+let grade1VoiceManifestLoaded = false;
+let grade1VoiceFiles = new Map<string, string>();
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let activeAudio: HTMLAudioElement | null = null;
 let pendingSentenceTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -98,6 +100,29 @@ export function registerCustomSentenceAudio(keys: string[]): void {
 export function hasCustomSentenceAudio(sentence: string): boolean {
   if (!sentence) return false;
   return customAudioSentences.has(getSentenceAudioKey(sentence));
+}
+
+export function registerGrade1VoiceAudio(files: string[]): void {
+  grade1VoiceManifestLoaded = true;
+  for (const file of files) {
+    if (!file) continue;
+    const normalized = file.toLowerCase().endsWith('.mp3') ? file : `${file}.mp3`;
+    grade1VoiceFiles.set(normalized.toLowerCase(), normalized);
+  }
+}
+
+export function getGrade1VoiceAudioUrl(
+  word: string,
+  exampleIndex?: number
+): string | null {
+  if (!word) return null;
+  const suffix = exampleIndex !== undefined ? `_example${exampleIndex + 1}` : '';
+  const targetLower = `${word.toLowerCase()}${suffix}.mp3`;
+  if (grade1VoiceManifestLoaded) {
+    const actual = grade1VoiceFiles.get(targetLower);
+    return actual ? `/voices/grade1/${actual}` : null;
+  }
+  return `/voices/grade1/${word.toUpperCase()}${suffix}.mp3`;
 }
 
 /**
@@ -204,6 +229,15 @@ export function setupAudioUnlockListeners(): void {
         }
       })
       .catch(() => {});
+
+    fetch('/voices/grade1/manifest.json')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((list) => {
+        if (Array.isArray(list)) {
+          registerGrade1VoiceAudio(list);
+        }
+      })
+      .catch(() => {});
   }
 }
 
@@ -220,6 +254,8 @@ export function resetAudioContextForTesting(): void {
   customAudioWords = new Set<string>();
   sentenceManifestLoaded = false;
   customAudioSentences = new Set<string>();
+  grade1VoiceManifestLoaded = false;
+  grade1VoiceFiles = new Map<string, string>();
   activeUtterance = null;
   activeAudio = null;
   if (typeof window !== 'undefined' && window.localStorage) {
@@ -484,59 +520,104 @@ export function stopWordAudio(): void {
   }
 }
 
-export function playSentenceAudio(sentence: string): void {
-  if (!sentence || getAudioMuted()) return;
-  stopWordAudio();
+export interface AudioPlayOptions {
+  grade?: number | string;
+  word?: string;
+  exampleIndex?: number;
+}
 
+function isGrade1(grade?: number | string): boolean {
+  return grade === 1 || grade === '1' || grade === 'grade_1';
+}
+
+function playAudioCandidates(
+  sources: string[],
+  onEnded: (() => void) | undefined,
+  onAllFailed: () => void
+): void {
   const g = (typeof window !== 'undefined' ? window : globalThis) as unknown as {
     Audio?: typeof Audio;
   };
 
-  if (sentenceManifestLoaded && !hasCustomSentenceAudio(sentence)) {
-    speakSentence(sentence);
+  if (!g.Audio || sources.length === 0) {
+    onAllFailed();
     return;
   }
 
-  const key = getSentenceAudioKey(sentence);
-  const audioSrc = `/audio/sentences/${key}.mp3`;
+  const tryIndex = (index: number): void => {
+    if (index >= sources.length) {
+      onAllFailed();
+      return;
+    }
 
-  if (g.Audio) {
     try {
-      const audio = new g.Audio(audioSrc);
+      const audio = new g.Audio!(sources[index]);
       activeAudio = audio;
 
       let fallbackTriggered = false;
-      const triggerFallback = () => {
+      const triggerNext = () => {
         if (!fallbackTriggered) {
           fallbackTriggered = true;
           if (activeAudio === audio) {
             activeAudio = null;
           }
-          speakSentence(sentence);
+          tryIndex(index + 1);
         }
       };
 
-      audio.addEventListener('error', triggerFallback, { once: true });
+      audio.addEventListener('error', triggerNext, { once: true });
+      if (onEnded) {
+        audio.addEventListener(
+          'ended',
+          () => {
+            if (activeAudio === audio) {
+              activeAudio = null;
+            }
+            onEnded();
+          },
+          { once: true }
+        );
+      }
 
       const playPromise = audio.play();
       if (playPromise !== undefined && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
-          triggerFallback();
+          triggerNext();
         });
       }
-      return;
     } catch {
-      // Fall through to speakSentence on instantiation failure
+      tryIndex(index + 1);
+    }
+  };
+
+  tryIndex(0);
+}
+
+export function playSentenceAudio(sentence: string, options?: AudioPlayOptions): void {
+  if (!sentence || getAudioMuted()) return;
+  stopWordAudio();
+
+  const sources: string[] = [];
+  if (isGrade1(options?.grade) && options?.word) {
+    const grade1Url = getGrade1VoiceAudioUrl(options.word, options.exampleIndex ?? 0);
+    if (grade1Url) {
+      sources.push(grade1Url);
     }
   }
 
-  speakSentence(sentence);
+  if (!sentenceManifestLoaded || hasCustomSentenceAudio(sentence)) {
+    const key = getSentenceAudioKey(sentence);
+    sources.push(`/audio/sentences/${key}.mp3`);
+  }
+
+  playAudioCandidates(sources, undefined, () => speakSentence(sentence));
 }
 
 export function playWordAudio(
   word: string,
   customAudioUrl?: string,
-  exampleSentence?: string
+  exampleSentence?: string,
+  options?: AudioPlayOptions
 ): void {
   if (!word || getAudioMuted()) return;
   stopWordAudio();
@@ -548,65 +629,31 @@ export function playWordAudio(
     }
     pendingSentenceTimeout = setTimeout(() => {
       pendingSentenceTimeout = null;
-      playSentenceAudio(exampleSentence);
+      playSentenceAudio(exampleSentence, {
+        grade: options?.grade,
+        word,
+        exampleIndex: options?.exampleIndex ?? 0,
+      });
     }, 220);
   };
 
-  const g = (typeof window !== 'undefined' ? window : globalThis) as unknown as {
-    Audio?: typeof Audio;
-  };
-
-  // If manifest is loaded and we know this word has no custom audio, directly speak!
-  // This skips the 404 network request and preserves user activation on iOS Safari.
-  const hasCustom = hasCustomAudio(word, customAudioUrl);
-  if (manifestLoaded && !hasCustom) {
-    speakWord(word, scheduleExampleSentence);
-    return;
-  }
-
-  const audioSrc = customAudioUrl || `/audio/words/${word.toLowerCase()}.mp3`;
-
-  if (g.Audio) {
-    try {
-      const audio = new g.Audio(audioSrc);
-      activeAudio = audio;
-
-      let fallbackTriggered = false;
-      const triggerFallback = () => {
-        if (!fallbackTriggered) {
-          fallbackTriggered = true;
-          if (activeAudio === audio) {
-            activeAudio = null;
-          }
-          speakWord(word, scheduleExampleSentence);
-        }
-      };
-
-      audio.addEventListener('error', triggerFallback, { once: true });
-      audio.addEventListener(
-        'ended',
-        () => {
-          if (activeAudio === audio) {
-            activeAudio = null;
-          }
-          scheduleExampleSentence();
-        },
-        { once: true }
-      );
-
-      const playPromise = audio.play();
-      if (playPromise !== undefined && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => {
-          triggerFallback();
-        });
-      }
-      return;
-    } catch {
-      // Fall through to speakWord on instantiation failure
+  const sources: string[] = [];
+  if (isGrade1(options?.grade)) {
+    const grade1Url = getGrade1VoiceAudioUrl(word);
+    if (grade1Url) {
+      sources.push(grade1Url);
     }
   }
 
-  speakWord(word, scheduleExampleSentence);
+  // If manifest is loaded and we know this word has no custom audio, skip the 404 request.
+  const hasCustom = hasCustomAudio(word, customAudioUrl);
+  if (!manifestLoaded || hasCustom) {
+    sources.push(customAudioUrl || `/audio/words/${word.toLowerCase()}.mp3`);
+  }
+
+  playAudioCandidates(sources, scheduleExampleSentence, () =>
+    speakWord(word, scheduleExampleSentence)
+  );
 }
 
 export function initSpeechVoices(): void {
