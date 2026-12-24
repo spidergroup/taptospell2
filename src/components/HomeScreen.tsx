@@ -206,15 +206,26 @@ export function HomeScreen({
             Take a break from spelling and jump into an action-packed mini game!
           </p>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5 w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5 w-full">
             <a
               href="/hz.html"
               id="btn-game-humans-vs-zombies"
-              className="btn-3d col-span-2 sm:col-span-3 lg:col-span-2 flex flex-col items-center justify-center py-5 px-4 sm:py-7 sm:px-6 rounded-2xl sm:rounded-3xl font-black text-xl sm:text-2xl md:text-3xl bg-gradient-to-b from-emerald-500 to-green-700 text-white border-2 border-emerald-300 shadow-[0_6px_0_#065f46] transition-all hover:brightness-110 cursor-pointer text-center"
+              className="btn-3d flex flex-col items-center justify-center py-5 px-4 sm:py-7 sm:px-6 rounded-2xl sm:rounded-3xl font-black text-xl sm:text-2xl md:text-3xl bg-gradient-to-b from-emerald-500 to-green-700 text-white border-2 border-emerald-300 shadow-[0_6px_0_#065f46] transition-all hover:brightness-110 cursor-pointer text-center"
             >
               <span>🧟 Humans vs Zombies</span>
               <span className="mt-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-900/70 text-emerald-100">
                 3D BloxTown Sandbox • Action
+              </span>
+            </a>
+
+            <a
+              href="/ttt.html"
+              id="btn-game-tic-tac-toe"
+              className="btn-3d flex flex-col items-center justify-center py-5 px-4 sm:py-7 sm:px-6 rounded-2xl sm:rounded-3xl font-black text-xl sm:text-2xl md:text-3xl bg-gradient-to-b from-amber-500 to-orange-600 text-white border-2 border-amber-300 shadow-[0_6px_0_#9a3412] transition-all hover:brightness-110 cursor-pointer text-center"
+            >
+              <span>❌⭕ Tic Tac Toe</span>
+              <span className="mt-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-900/70 text-amber-100">
+                Mecha Console • vs AI or 2P
               </span>
             </a>
           </div>

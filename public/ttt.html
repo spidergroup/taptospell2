@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mecha Tic-Tac-Toe • Handheld Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       RESET & FULL-VIEWPORT STUDIO STAGE
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #f4f6f9 0%, #dde3ea 58%, #c7d0da 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+    }
+
+    /* ==========================================================================
+       RESPONSIVE CONSOLE CONTAINER (ALMOST FULL-SCREEN ON ALL DEVICES)
+       Uses aspect-ratio + container queries (cqw/cqh) for razor-sharp scaling
+       ========================================================================== */
+    .console-stage {
+      /* Maintain 85:100 rugged handheld proportions while filling ~95% of viewport */
+      width: min(95vw, calc(95dvh * 0.85));
+      height: min(95dvh, calc(95vw / 0.85));
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      container-type: size;
+      filter: drop-shadow(0 2.4cqw 3.8cqw rgba(15, 23, 34, 0.34))
+              drop-shadow(0 0.8cqw 1.2cqw rgba(15, 23, 34, 0.22));
+      transition: transform 0.12s ease-out;
+    }
+
+    .console-stage.shake {
+      animation: consoleShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes consoleShake {
+      10%, 90% { transform: translate3d(-0.4cqw, 0, 0); }
+      20%, 80% { transform: translate3d(0.6cqw, 0.2cqw, 0); }
+      30%, 50%, 70% { transform: translate3d(-0.8cqw, -0.2cqw, 0); }
+      40%, 60% { transform: translate3d(0.8cqw, 0.2cqw, 0); }
+    }
+
+    /* ==========================================================================
+       CARBON-FIBER SIDE GRIPS & AMBER LED STRIPS
+       ========================================================================== */
+    .side-grip {
+      position: absolute;
+      top: 16%;
+      bottom: 16%;
+      width: 5.2cqw;
+      z-index: 1;
+      background-color: #1c2026;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.06) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.06) 75%),
+        linear-gradient(45deg, rgba(255,255,255,0.06) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.06) 75%);
+      background-size: 1.4cqw 1.4cqw;
+      background-position: 0 0, 0.7cqw 0.7cqw;
+      border: 0.25cqw solid #0f1216;
+      box-shadow:
+        inset 0 0 1.2cqw rgba(0,0,0,0.85),
+        0 0.4cqw 1cqw rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2.2cqw 0;
+    }
+
+    .side-grip.left {
+      left: 0;
+      border-radius: 2.2cqw 0 0 2.2cqw;
+      border-right: none;
+    }
+
+    .side-grip.right {
+      right: 0;
+      border-radius: 0 2.2cqw 2.2cqw 0;
+      border-left: none;
+    }
+
+    .grip-rivet {
+      width: 1.5cqw;
+      height: 1.5cqw;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #7c8591, #2b3038 65%, #111418 100%);
+      box-shadow: inset 0 0.15cqw 0.2cqw rgba(255,255,255,0.25), 0 0.15cqw 0.3cqw rgba(0,0,0,0.8);
+    }
+
+    .amber-led {
+      width: 1cqw;
+      height: 22cqw;
+      border-radius: 1cqw;
+      background: linear-gradient(180deg, #ffae19 0%, #ffe699 50%, #ff9900 100%);
+      box-shadow:
+        0 0 1.2cqw #ffae19,
+        0 0 2.6cqw rgba(255, 165, 0, 0.75),
+        inset 0 0 0.4cqw #ffffff;
+      animation: ledPulse 3.2s ease-in-out infinite;
+    }
+
+    @keyframes ledPulse {
+      0%, 100% { opacity: 0.85; filter: brightness(1); }
+      50% { opacity: 1; filter: brightness(1.25); }
+    }
+
+    /* ==========================================================================
+       OUTER HEAVY-DUTY INDUSTRIAL YELLOW CHASSIS
+       ========================================================================== */
+    .chassis {
+      position: relative;
+      z-index: 2;
+      width: 93%;
+      height: 100%;
+      border-radius: 8.5cqw;
+      background:
+        linear-gradient(155deg,
+          #ffda57 0%,
+          #f5bd26 18%,
+          #e8a814 55%,
+          #d18d08 88%,
+          #b37204 100%);
+      padding: 2.2cqw 3.8cqw 2.6cqw 3.8cqw;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 0.35cqw solid #9c6205;
+      box-shadow:
+        inset 0 0.6cqw 0.9cqw rgba(255, 248, 200, 0.75),
+        inset 0 -1.2cqw 1.8cqw rgba(128, 74, 0, 0.65),
+        inset 0.6cqw 0 0.9cqw rgba(255, 232, 150, 0.45),
+        inset -0.6cqw 0 0.9cqw rgba(140, 82, 0, 0.5);
+    }
+
+    /* Corner Dark Rubber Bumpers */
+    .chassis::before {
+      content: "";
+      position: absolute;
+      inset: 1.1cqw;
+      border-radius: 7.4cqw;
+      border: 0.25cqw solid rgba(130, 78, 0, 0.32);
+      pointer-events: none;
+    }
+
+    /* Corner Hex Screws */
+    .screw {
+      position: absolute;
+      width: 3.6cqw;
+      height: 3.6cqw;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #d5dce4 0%, #7d8794 45%, #373d47 85%, #1d2128 100%);
+      box-shadow:
+        inset 0 0.2cqw 0.3cqw rgba(255,255,255,0.6),
+        0 0.3cqw 0.5cqw rgba(0,0,0,0.45),
+        0 0 0 0.45cqw rgba(115, 68, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+
+    .screw::after {
+      content: "";
+      width: 1.7cqw;
+      height: 1.7cqw;
+      background: #1b1f26;
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+      box-shadow: inset 0 0.2cqw 0.4cqw rgba(0,0,0,0.9);
+    }
+
+    .screw.tl { top: 4.2cqw; left: 4.2cqw; }
+    .screw.tr { top: 4.2cqw; right: 4.2cqw; }
+    .screw.bl { bottom: 4.2cqw; left: 4.2cqw; }
+    .screw.br { bottom: 4.2cqw; right: 4.2cqw; }
+
+    /* Diagonal Ventilation Slots */
+    .vents {
+      position: absolute;
+      display: flex;
+      gap: 0.7cqw;
+      z-index: 4;
+    }
+    .vent {
+      width: 0.65cqw;
+      height: 2.8cqw;
+      border-radius: 0.4cqw;
+      background: linear-gradient(180deg, #4a2e02 0%, #8a5605 100%);
+      box-shadow: inset 0 0.2cqw 0.3cqw rgba(0,0,0,0.7), 0 0.15cqw 0 rgba(255,235,160,0.5);
+    }
+    .vents.tl { top: 2.2cqw; left: 10.5cqw; transform: rotate(-32deg); }
+    .vents.tr { top: 2.2cqw; right: 10.5cqw; transform: rotate(32deg); }
+    .vents.bl { bottom: 10.5cqw; left: 1.8cqw; transform: rotate(58deg); }
+    .vents.br { bottom: 10.5cqw; right: 1.8cqw; transform: rotate(-58deg); }
+
+    /* ==========================================================================
+       TOP INTEGRATED DISPLAY STRIP
+       ========================================================================== */
+    .top-bezel-display {
+      position: relative;
+      margin: 0 auto;
+      width: 72%;
+      height: 7.4cqw;
+      background: linear-gradient(180deg, #0b141d 0%, #101e2b 55%, #091119 100%);
+      border-radius: 1.6cqw 1.6cqw 2.4cqw 2.4cqw;
+      border: 0.35cqw solid #232c36;
+      box-shadow:
+        inset 0 0.4cqw 1cqw rgba(0,0,0,0.9),
+        0 0.25cqw 0 rgba(255, 236, 165, 0.55);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0.65cqw 1.8cqw 0.75cqw 1.8cqw;
+      overflow: hidden;
+    }
+
+    /* Subtle glass sheen on top strip */
+    .top-bezel-display::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 35%, transparent 40%);
+      pointer-events: none;
+    }
+
+    .top-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .signal-battery {
+      display: flex;
+      align-items: center;
+      gap: 1cqw;
+    }
+
+    .signal-battery svg {
+      height: 1.75cqw;
+      width: auto;
+      filter: drop-shadow(0 0 0.4cqw rgba(52, 211, 153, 0.75));
+    }
+
+    .mode-toggle-badge {
+      background: rgba(56, 189, 248, 0.16);
+      border: 0.2cqw solid rgba(125, 211, 252, 0.65);
+      color: #e0f2fe;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.35cqw;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 0.25cqw 1.1cqw;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      box-shadow: 0 0 0.8cqw rgba(56, 189, 248, 0.35);
+      z-index: 2;
+    }
+
+    .mode-toggle-badge:hover {
+      background: rgba(56, 189, 248, 0.32);
+      border-color: #7dd3fc;
+      transform: translateY(-0.1cqw);
+      box-shadow: 0 0 1.2cqw rgba(56, 189, 248, 0.65);
+    }
+
+    .mode-toggle-badge:active {
+      transform: scale(0.96);
+    }
+
+    .console-title {
+      text-align: center;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.55cqw;
+      font-weight: 800;
+      letter-spacing: 0.11em;
+      color: #c2f0ff;
+      text-shadow:
+        0 0 0.7cqw rgba(56, 189, 248, 0.85),
+        0 0 1.6cqw rgba(14, 165, 233, 0.45);
+      line-height: 1;
+    }
+
+    /* ==========================================================================
+       MAIN RECESSED DARK TACTICAL SCREEN
+       ========================================================================== */
+    .screen-bezel {
+      flex: 1;
+      margin: 2cqw 0.4cqw 2cqw 0.4cqw;
+      background: linear-gradient(180deg, #1b222a 0%, #0d1218 100%);
+      border-radius: 5.4cqw;
+      padding: 1.3cqw;
+      box-shadow:
+        inset 0 0.5cqw 1.2cqw rgba(0,0,0,0.9),
+        0 0.35cqw 0 rgba(255, 236, 165, 0.5),
+        0 -0.25cqw 0 rgba(110, 65, 0, 0.55);
+      display: flex;
+    }
+
+    .tactical-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 4.2cqw;
+      background:
+        radial-gradient(circle at 50% 48%, #102536 0%, #091520 58%, #050c13 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 2.2cqw 2.8cqw 2.6cqw 2.8cqw;
+      box-shadow: inset 0 0 3.5cqw rgba(0, 0, 0, 0.85);
+    }
+
+    /* Subtle tactical background gridlines */
+    .tactical-screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+      background-size: 4cqw 4cqw;
+      pointer-events: none;
+    }
+
+    /* Diagonal glass reflection sheen */
+    .screen-sheen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        125deg,
+        rgba(255, 255, 255, 0.08) 0%,
+        rgba(255, 255, 255, 0.025) 28%,
+        transparent 34%,
+        transparent 100%
+      );
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Chamfered Cyan HUD Frame Border SVG */
+    .hud-frame-svg {
+      position: absolute;
+      inset: 1cqw;
+      width: calc(100% - 2cqw);
+      height: calc(100% - 2cqw);
+      pointer-events: none;
+      z-index: 2;
+      filter: drop-shadow(0 0 0.5cqw rgba(56, 189, 248, 0.65));
+    }
+
+    /* ==========================================================================
+       IN-SCREEN TOP HUD BAR (SCORE + LIVE TURN STATUS)
+       ========================================================================== */
+    .hud-header {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.1cqw;
+      margin-bottom: 1.6cqw;
+    }
+
+    .score-bar {
+      width: 100%;
+      background: rgba(10, 26, 39, 0.72);
+      border: 0.2cqw solid rgba(56, 189, 248, 0.35);
+      border-radius: 1.2cqw;
+      padding: 0.85cqw 1.6cqw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.4cqw;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.05cqw;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #b8d8e8;
+      box-shadow: inset 0 0 1.2cqw rgba(56, 189, 248, 0.12);
+    }
+
+    .score-x {
+      color: #ff4d6d;
+      text-shadow: 0 0 0.8cqw rgba(255, 59, 92, 0.8);
+    }
+
+    .score-o {
+      color: #38bdf8;
+      text-shadow: 0 0 0.8cqw rgba(56, 189, 248, 0.8);
+    }
+
+    .score-val {
+      color: #ffffff;
+      font-weight: 800;
+      display: inline-block;
+      transition: transform 0.25s ease, color 0.25s ease;
+    }
+
+    .score-val.score-pop {
+      animation: scorePop 0.65s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    @keyframes scorePop {
+      0% { transform: scale(1); color: #ffffff; }
+      40% { transform: scale(1.65); color: #fde047; text-shadow: 0 0 1.2cqw #fbbf24; }
+      100% { transform: scale(1); color: #ffffff; }
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 1cqw;
+      padding: 0.55cqw 2.2cqw;
+      border-radius: 999px;
+      background: rgba(12, 28, 42, 0.88);
+      border: 0.22cqw solid rgba(255, 77, 109, 0.65);
+      color: #ffe4e8;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.85cqw;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      box-shadow: 0 0 1.2cqw rgba(255, 77, 109, 0.35);
+      transition: all 0.25s ease;
+    }
+
+    .status-pill.turn-o {
+      border-color: rgba(56, 189, 248, 0.7);
+      color: #e0f2fe;
+      box-shadow: 0 0 1.2cqw rgba(56, 189, 248, 0.35);
+    }
+
+    .status-pill.win-x {
+      background: rgba(190, 18, 60, 0.35);
+      border-color: #ff4d6d;
+      color: #ffffff;
+      box-shadow: 0 0 1.8cqw rgba(255, 59, 92, 0.75);
+    }
+
+    .status-pill.win-o {
+      background: rgba(2, 132, 199, 0.35);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 1.8cqw rgba(56, 189, 248, 0.75);
+    }
+
+    .status-pill.tie {
+      background: rgba(245, 158, 11, 0.25);
+      border-color: #fbbf24;
+      color: #fef3c7;
+      box-shadow: 0 0 1.5cqw rgba(251, 191, 36, 0.55);
+    }
+
+    .status-dot {
+      width: 1.3cqw;
+      height: 1.3cqw;
+      border-radius: 50%;
+      background: #ff4d6d;
+      box-shadow: 0 0 0.8cqw #ff4d6d;
+      animation: dotBlink 1.2s ease-in-out infinite;
+    }
+
+    .status-pill.turn-o .status-dot,
+    .status-pill.win-o .status-dot {
+      background: #38bdf8;
+      box-shadow: 0 0 0.8cqw #38bdf8;
+    }
+
+    .status-pill.tie .status-dot {
+      background: #fbbf24;
+      box-shadow: 0 0 0.8cqw #fbbf24;
+    }
+
+    @keyframes dotBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    /* ==========================================================================
+       3x3 TACTICAL GAME GRID
+       ========================================================================== */
+    .grid-wrapper {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-container {
+      position: relative;
+      width: min(100%, 66cqw);
+      aspect-ratio: 1 / 1;
+    }
+
+    /* Glowing Cyan-White Grid Divider Lines */
+    .grid-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .grid-line {
+      position: absolute;
+      background: linear-gradient(90deg, rgba(125,211,252,0.2), #e0f7ff 50%, rgba(125,211,252,0.2));
+      box-shadow:
+        0 0 0.7cqw rgba(56, 189, 248, 0.9),
+        0 0 1.6cqw rgba(14, 165, 233, 0.55);
+      border-radius: 999px;
+    }
+
+    .grid-line.h1 { left: 1%; right: 1%; top: 33.333%; height: 0.45cqw; transform: translateY(-50%); }
+    .grid-line.h2 { left: 1%; right: 1%; top: 66.666%; height: 0.45cqw; transform: translateY(-50%); }
+
+    .grid-line.v1, .grid-line.v2 {
+      background: linear-gradient(180deg, rgba(125,211,252,0.2), #e0f7ff 50%, rgba(125,211,252,0.2));
+      top: 1%; bottom: 1%; width: 0.45cqw; transform: translateX(-50%);
+    }
+    .grid-line.v1 { left: 33.333%; }
+    .grid-line.v2 { left: 66.666%; }
+
+    /* 3x3 Interactive Cells */
+    .board {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+    }
+
+    .cell {
+      position: relative;
+      background: transparent;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2cqw;
+      transition: background-color 0.18s ease;
+    }
+
+    .cell:focus-visible {
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .cell:not(.occupied):hover {
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.14) 0%, transparent 72%);
+    }
+
+    .cell.occupied {
+      cursor: default;
+    }
+
+    /* Empty Cell Tactical Reticle & Corner Brackets */
+    .cell-reticle {
+      position: absolute;
+      inset: 12%;
+      pointer-events: none;
+      opacity: 0.35;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .cell:not(.occupied):hover .cell-reticle,
+    .cell:not(.occupied):focus-visible .cell-reticle {
+      opacity: 0.85;
+      transform: scale(1.03);
+    }
+
+    .cell.occupied .cell-reticle {
+      opacity: 0.16;
+    }
+
+    /* Piece SVG Containers */
+    .piece-svg {
+      width: 82%;
+      height: 82%;
+      overflow: visible;
+      animation: piecePop 0.28s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+    }
+
+    @keyframes piecePop {
+      0% { opacity: 0; transform: scale(0.45); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* X Piece Crimson Neon Glow + Lightning Flicker */
+    .piece-x {
+      filter:
+        drop-shadow(0 0 0.7cqw #ff2a55)
+        drop-shadow(0 0 1.8cqw rgba(255, 30, 75, 0.85));
+    }
+
+    .piece-x .lightning {
+      animation: zapFlicker 1.8s infinite;
+    }
+
+    @keyframes zapFlicker {
+      0%, 100% { opacity: 0.9; }
+      45% { opacity: 0.45; }
+      50% { opacity: 1; }
+      55% { opacity: 0.6; }
+      82% { opacity: 1; }
+    }
+
+    /* O Piece Electric Cyan-Blue Neon Glow */
+    .piece-o {
+      filter:
+        drop-shadow(0 0 0.7cqw #38bdf8)
+        drop-shadow(0 0 1.8cqw rgba(14, 165, 233, 0.85));
+    }
+
+    /* Winning Cell Highlight Pulse */
+    .cell.winner .piece-svg {
+      animation: winPulse 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes winPulse {
+      0% { transform: scale(1); filter: brightness(1.05); }
+      100% { transform: scale(1.1); filter: brightness(1.35); }
+    }
+
+    /* Winning Laser Beam Overlay */
+    .win-line-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .win-beam {
+      stroke-linecap: round;
+      stroke-dasharray: 450;
+      stroke-dashoffset: 450;
+      animation: drawLaser 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes drawLaser {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Tie Grid Pulse Animation */
+    .board.tie-pulse {
+      animation: tieGridPulse 0.75s ease-in-out 2;
+    }
+
+    @keyframes tieGridPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.45) drop-shadow(0 0 1.4cqw rgba(251, 191, 36, 0.65)); }
+    }
+
+    /* ==========================================================================
+       WINNER CONGRATULATIONS HUD BANNER (INSIDE TACTICAL SCREEN)
+       ========================================================================== */
+    .win-banner {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 12, 20, 0.58);
+      backdrop-filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .win-banner.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .win-card {
+      width: 82%;
+      padding: 3.6cqw 3.2cqw;
+      border-radius: 3.2cqw;
+      background: linear-gradient(160deg, rgba(16, 28, 42, 0.96) 0%, rgba(7, 14, 24, 0.98) 100%);
+      border: 0.35cqw solid #ff4d6d;
+      box-shadow:
+        0 0 3.2cqw rgba(255, 42, 85, 0.55),
+        inset 0 0 2.2cqw rgba(255, 77, 109, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1.8cqw;
+      transform: scale(0.84) translateY(2cqw);
+      transition: transform 0.34s cubic-bezier(0.22, 1.3, 0.36, 1);
+    }
+
+    .win-banner.visible .win-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .win-banner.theme-o .win-card {
+      border-color: #38bdf8;
+      box-shadow:
+        0 0 3.2cqw rgba(56, 189, 248, 0.55),
+        inset 0 0 2.2cqw rgba(56, 189, 248, 0.2);
+    }
+
+    .win-kicker {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.1cqw;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #ffd740;
+      text-shadow: 0 0 1cqw rgba(255, 215, 64, 0.7);
+    }
+
+    .win-headline {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 4.1cqw;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      line-height: 1.1;
+      color: #ff4d6d;
+      text-shadow:
+        0 0 1.2cqw rgba(255, 42, 85, 0.9),
+        0 0 2.4cqw rgba(255, 42, 85, 0.5);
+    }
+
+    .win-banner.theme-o .win-headline {
+      color: #38bdf8;
+      text-shadow:
+        0 0 1.2cqw rgba(56, 189, 248, 0.9),
+        0 0 2.4cqw rgba(14, 165, 233, 0.5);
+    }
+
+    .win-next-btn {
+      margin-top: 0.8cqw;
+      padding: 1.6cqw 3.8cqw;
+      border-radius: 999px;
+      border: 0.28cqw solid rgba(255, 255, 255, 0.55);
+      background: linear-gradient(180deg, #ff4d6d 0%, #d50032 100%);
+      color: #ffffff;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2cqw;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow: 0 0 1.8cqw rgba(255, 42, 85, 0.65);
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+
+    .win-banner.theme-o .win-next-btn {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 0 1.8cqw rgba(56, 189, 248, 0.65);
+    }
+
+    .win-next-btn:hover {
+      filter: brightness(1.15);
+      transform: translateY(-0.2cqw) scale(1.03);
+    }
+
+    .win-next-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Full-Viewport Transparent Confetti Canvas Overlay */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ==========================================================================
+       BOTTOM PHYSICAL TACTILE BUTTONS
+       ========================================================================== */
+    .bottom-controls {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.2cqw;
+      padding: 0.2cqw 2cqw 0.4cqw 2cqw;
+    }
+
+    .hw-btn {
+      position: relative;
+      border: none;
+      cursor: pointer;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1cqw;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    }
+
+    /* Left & Right Rugged Dark Metallic Buttons */
+    .hw-btn.dark {
+      height: 7.4cqw;
+      min-width: 21cqw;
+      padding: 0 2cqw;
+      border-radius: 1.8cqw;
+      background: linear-gradient(180deg, #3c434d 0%, #242930 55%, #181c21 100%);
+      color: #e6edf5;
+      font-size: 1.65cqw;
+      line-height: 1.15;
+      border: 0.3cqw solid #111418;
+      box-shadow:
+        inset 0 0.25cqw 0.3cqw rgba(255,255,255,0.22),
+        0 0.65cqw 0 #12151a,
+        0 0.9cqw 1.2cqw rgba(0,0,0,0.45);
+      text-align: center;
+    }
+
+    .hw-btn.dark:hover {
+      filter: brightness(1.12);
+    }
+
+    .hw-btn.dark:active {
+      transform: translateY(0.45cqw);
+      box-shadow:
+        inset 0 0.2cqw 0.4cqw rgba(0,0,0,0.6),
+        0 0.2cqw 0 #12151a,
+        0 0.3cqw 0.5cqw rgba(0,0,0,0.4);
+    }
+
+    .hw-btn.dark.disabled-diff {
+      opacity: 0.55;
+    }
+
+    /* Center Prominent Yellow/Black Rugged Restart Button */
+    .hw-btn.primary {
+      height: 8.2cqw;
+      min-width: 34cqw;
+      padding: 0 2.6cqw;
+      border-radius: 2.1cqw;
+      background: linear-gradient(180deg, #ffe066 0%, #f5bd26 52%, #d9950b 100%);
+      color: #14181f;
+      font-size: 2.15cqw;
+      font-weight: 800;
+      border: 0.45cqw solid #1c2026;
+      box-shadow:
+        inset 0 0.3cqw 0.4cqw rgba(255, 252, 225, 0.8),
+        0 0.75cqw 0 #15191f,
+        0 1.1cqw 1.5cqw rgba(0, 0, 0, 0.45);
+    }
+
+    .hw-btn.primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .hw-btn.primary:active {
+      transform: translateY(0.5cqw);
+      box-shadow:
+        inset 0 0.25cqw 0.5cqw rgba(120, 70, 0, 0.45),
+        0 0.25cqw 0 #15191f,
+        0 0.35cqw 0.6cqw rgba(0, 0, 0, 0.4);
+    }
+
+    .hw-btn svg {
+      width: 2.5cqw;
+      height: 2.5cqw;
+      flex-shrink: 0;
+    }
+
+    .diff-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+    }
+
+    .diff-label {
+      font-size: 1.25cqw;
+      color: #9aa7b8;
+      letter-spacing: 0.08em;
+    }
+
+    .diff-value {
+      font-size: 1.75cqw;
+      color: #fde047;
+      text-shadow: 0 0 0.5cqw rgba(253, 224, 71, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-Viewport Transparent Confetti Celebration Overlay -->
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- Full-Viewport Centered Handheld Console -->
+  <main class="console-stage" id="consoleStage" aria-label="Mecha Tic-Tac-Toe Handheld Console">
+    <!-- Left Carbon-Fiber Grip + Amber LED -->
+    <div class="side-grip left" aria-hidden="true">
+      <div class="grip-rivet"></div>
+      <div class="amber-led"></div>
+      <div class="grip-rivet"></div>
+    </div>
+
+    <!-- Right Carbon-Fiber Grip + Amber LED -->
+    <div class="side-grip right" aria-hidden="true">
+      <div class="grip-rivet"></div>
+      <div class="amber-led"></div>
+      <div class="grip-rivet"></div>
+    </div>
+
+    <!-- Rugged Yellow Industrial Chassis -->
+    <section class="chassis">
+      <!-- 4 Recessed Corner Hex Screws -->
+      <div class="screw tl" aria-hidden="true"></div>
+      <div class="screw tr" aria-hidden="true"></div>
+      <div class="screw bl" aria-hidden="true"></div>
+      <div class="screw br" aria-hidden="true"></div>
+
+      <!-- Diagonal Ventilation Slots -->
+      <div class="vents tl" aria-hidden="true"><div class="vent"></div><div class="vent"></div></div>
+      <div class="vents tr" aria-hidden="true"><div class="vent"></div><div class="vent"></div></div>
+      <div class="vents bl" aria-hidden="true"><div class="vent"></div><div class="vent"></div><div class="vent"></div></div>
+      <div class="vents br" aria-hidden="true"><div class="vent"></div><div class="vent"></div><div class="vent"></div></div>
+
+      <!-- Top Integrated Display Strip -->
+      <header class="top-bezel-display">
+        <div class="top-status-row">
+          <div class="signal-battery" aria-hidden="true">
+            <!-- Signal Bars SVG -->
+            <svg viewBox="0 0 24 16" fill="none">
+              <rect x="1" y="11" width="3.2" height="4" rx="0.8" fill="#4ade80"/>
+              <rect x="6.2" y="8" width="3.2" height="7" rx="0.8" fill="#4ade80"/>
+              <rect x="11.4" y="4.5" width="3.2" height="10.5" rx="0.8" fill="#4ade80"/>
+              <rect x="16.6" y="1" width="3.2" height="14" rx="0.8" fill="#4ade80"/>
+            </svg>
+            <!-- Battery SVG -->
+            <svg viewBox="0 0 28 14" fill="none">
+              <rect x="1" y="1.5" width="22" height="11" rx="2" stroke="#4ade80" stroke-width="1.8"/>
+              <rect x="3.5" y="4" width="15" height="6" rx="1" fill="#4ade80"/>
+              <rect x="24" y="4.5" width="2.5" height="5" rx="0.8" fill="#4ade80"/>
+            </svg>
+          </div>
+          <button
+            type="button"
+            class="mode-toggle-badge"
+            id="modeToggleBtn"
+            title="Switch between Player vs AI and 2-Player Local"
+          >
+            PLAYER VS AI
+          </button>
+        </div>
+        <h1 class="console-title">TIC TAC TOE &bull; WEB GAME</h1>
+      </header>
+
+      <!-- Main Recessed Dark Tactical Screen -->
+      <div class="screen-bezel">
+        <div class="tactical-screen">
+          <div class="screen-sheen" aria-hidden="true"></div>
+
+          <!-- Chamfered Cyan HUD Frame SVG -->
+          <svg class="hud-frame-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              d="M 6,1 L 94,1 L 99,6 L 99,94 L 94,99 L 6,99 L 1,94 L 1,6 Z"
+              fill="none"
+              stroke="rgba(56, 189, 248, 0.42)"
+              stroke-width="0.45"
+            />
+            <path d="M 1,14 L 1,6 L 6,1 L 16,1" fill="none" stroke="#7dd3fc" stroke-width="0.9"/>
+            <path d="M 84,1 L 94,1 L 99,6 L 99,14" fill="none" stroke="#7dd3fc" stroke-width="0.9"/>
+            <path d="M 1,86 L 1,94 L 6,99 L 16,99" fill="none" stroke="#7dd3fc" stroke-width="0.9"/>
+            <path d="M 84,99 L 94,99 L 99,94 L 99,86" fill="none" stroke="#7dd3fc" stroke-width="0.9"/>
+          </svg>
+
+          <!-- In-Screen Top HUD Bar -->
+          <div class="hud-header">
+            <div class="score-bar" aria-live="polite">
+              <span>SCORE:</span>
+              <span>
+                <span class="score-x" id="labelX">X (YOU)</span>
+                [<span class="score-val" id="scoreX">0</span>]
+              </span>
+              <span>&mdash;</span>
+              <span>
+                <span class="score-o" id="labelO">O (AI)</span>
+                [<span class="score-val" id="scoreO">0</span>]
+              </span>
+              <span>&bull;</span>
+              <span>
+                TIES [<span class="score-val" id="scoreTies">0</span>]
+              </span>
+            </div>
+
+            <div class="status-pill" id="statusPill" role="status" aria-live="polite">
+              <span class="status-dot"></span>
+              <span id="statusText">YOUR TURN &bull; X</span>
+            </div>
+          </div>
+
+          <!-- 3x3 Tactical Game Grid -->
+          <div class="grid-wrapper">
+            <div class="board-container">
+              <!-- Glowing Grid Divider Lines -->
+              <div class="grid-lines" aria-hidden="true">
+                <div class="grid-line h1"></div>
+                <div class="grid-line h2"></div>
+                <div class="grid-line v1"></div>
+                <div class="grid-line v2"></div>
+              </div>
+
+              <!-- Interactive 9-Cell Grid -->
+              <div class="board" id="board" role="grid" aria-label="Tic-Tac-Toe Board">
+                <!-- Cells populated by JS -->
+              </div>
+
+              <!-- Winning Laser Beam Overlay -->
+              <svg class="win-line-svg" id="winLineSvg" viewBox="0 0 300 300" aria-hidden="true"></svg>
+            </div>
+          </div>
+
+          <!-- Winner Congratulations HUD Banner -->
+          <div class="win-banner" id="winBanner" role="dialog" aria-live="assertive" aria-hidden="true">
+            <div class="win-card">
+              <div class="win-kicker" id="winKicker">CONGRATULATIONS!</div>
+              <div class="win-headline" id="winHeadline">RED X WINS!</div>
+              <button type="button" class="win-next-btn" id="playNextBtn">PLAY NEXT ROUND</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Physical Tactile Buttons -->
+      <footer class="bottom-controls">
+        <!-- Left: Difficulty Button -->
+        <button type="button" class="hw-btn dark" id="difficultyBtn" title="Cycle AI Difficulty">
+          <div class="diff-stack">
+            <span class="diff-label">DIFFICULTY:</span>
+            <span class="diff-value" id="difficultyText">EXPERT</span>
+          </div>
+        </button>
+
+        <!-- Center: Restart Match Button -->
+        <button type="button" class="hw-btn primary" id="restartBtn" title="Restart Match (Shortcut: R)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+          <span>RESTART MATCH</span>
+        </button>
+
+        <!-- Right: Sound Toggle Button -->
+        <button type="button" class="hw-btn dark" id="soundBtn" title="Toggle Sound Effects (Shortcut: M)">
+          <span id="soundLabel">SOUND</span>
+          <svg id="soundIconOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="soundIconOff" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#f87171"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * MECHA TIC-TAC-TOE HANDHELD CONSOLE ENGINE
+     * Self-contained game logic, Minimax AI, SVG rendering & Web Audio Synth
+     * =========================================================================
+     */
+    (() => {
+      // --- Winning Combinations & Coordinates for SVG Laser Beam ---
+      const WIN_PATTERNS = [
+        { cells: [0, 1, 2], coords: [22, 50, 278, 50] },
+        { cells: [3, 4, 5], coords: [22, 150, 278, 150] },
+        { cells: [6, 7, 8], coords: [22, 250, 278, 250] },
+        { cells: [0, 3, 6], coords: [50, 22, 50, 278] },
+        { cells: [1, 4, 7], coords: [150, 22, 150, 278] },
+        { cells: [2, 5, 8], coords: [250, 22, 250, 278] },
+        { cells: [0, 4, 8], coords: [26, 26, 274, 274] },
+        { cells: [2, 4, 6], coords: [274, 26, 26, 274] }
+      ];
+
+      const DIFFICULTIES = ['EASY', 'MEDIUM', 'EXPERT'];
+
+      // --- Game State ---
+      const state = {
+        board: Array(9).fill(null),
+        currentPlayer: 'X',
+        gameActive: true,
+        isAiThinking: false,
+        mode: 'AI', // 'AI' | '2P'
+        difficultyIndex: 2, // Default: EXPERT
+        soundEnabled: true,
+        scores: { X: 0, O: 0, ties: 0 },
+        autoRestartTimer: null
+      };
+
+      // --- DOM References ---
+      const consoleStage = document.getElementById('consoleStage');
+      const boardEl = document.getElementById('board');
+      const winLineSvg = document.getElementById('winLineSvg');
+      const winBanner = document.getElementById('winBanner');
+      const winKicker = document.getElementById('winKicker');
+      const winHeadline = document.getElementById('winHeadline');
+      const playNextBtn = document.getElementById('playNextBtn');
+      const confettiCanvas = document.getElementById('confettiCanvas');
+      const confettiCtx = confettiCanvas.getContext('2d');
+      const modeToggleBtn = document.getElementById('modeToggleBtn');
+      const difficultyBtn = document.getElementById('difficultyBtn');
+      const difficultyText = document.getElementById('difficultyText');
+      const restartBtn = document.getElementById('restartBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const soundIconOn = document.getElementById('soundIconOn');
+      const soundIconOff = document.getElementById('soundIconOff');
+      const labelX = document.getElementById('labelX');
+      const labelO = document.getElementById('labelO');
+      const scoreXEl = document.getElementById('scoreX');
+      const scoreOEl = document.getElementById('scoreO');
+      const scoreTiesEl = document.getElementById('scoreTies');
+      const statusPill = document.getElementById('statusPill');
+      const statusText = document.getElementById('statusText');
+
+      // =======================================================================
+      // EXPRESSIVE & EMOTIONAL WEB AUDIO API SOUND ENGINE
+      // =======================================================================
+      let audioCtx = null;
+
+      function getAudioContext() {
+        if (!state.soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) audioCtx = new AudioCtx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      // Tactile mechanical switch click
+      function playClickSound() {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(760, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.038);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      }
+
+      // Red X: Confident, crisp, energetic dual-harmonic power-up strike + subtle electric crackle
+      function playPlasmaXSound() {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(320, now);
+        osc1.frequency.exponentialRampToValueAtTime(640, now + 0.06);
+        osc1.frequency.exponentialRampToValueAtTime(220, now + 0.18);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(640, now);
+        osc2.frequency.exponentialRampToValueAtTime(960, now + 0.07);
+        osc2.frequency.exponentialRampToValueAtTime(440, now + 0.18);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.21);
+        osc2.stop(now + 0.21);
+
+        // Subtle electric crackle burst
+        const bufferSize = Math.floor(ctx.sampleRate * 0.06);
+        const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2600, now);
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.08, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      // Blue O: Smooth, resonant, warm sci-fi chime/pulse with gentle pitch swell
+      function playPulseOSound() {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(340, now);
+        osc1.frequency.exponentialRampToValueAtTime(523.25, now + 0.14);
+
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(510, now);
+        osc2.frequency.exponentialRampToValueAtTime(783.99, now + 0.16);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.29);
+        osc2.stop(now + 0.29);
+      }
+
+      // Victory: Joyful, triumphant emotional fanfare (C5 -> E5 -> G5 -> C6) + warm celebratory chord & sparkles
+      function playWinSound(isAiWin) {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (isAiWin) {
+          // Defeat: Sympathetic, expressive descending "aww / wah-wah" minor progression with downward pitch bend
+          const sadNotes = [
+            { f1: 392.0, f2: 370.0, t: 0.0, dur: 0.28 },   // G4 -> F#4
+            { f1: 369.99, f2: 349.23, t: 0.30, dur: 0.28 }, // F#4 -> F4
+            { f1: 349.23, f2: 329.63, t: 0.60, dur: 0.30 }, // F4 -> E4
+            { f1: 311.13, f2: 261.63, t: 0.92, dur: 0.62 }  // Eb4 -> C4 droopy wah
+          ];
+
+          sadNotes.forEach(({ f1, f2, t, dur }) => {
+            const osc = ctx.createOscillator();
+            const lfo = ctx.createOscillator();
+            const lfoGain = ctx.createGain();
+            const gain = ctx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f1, now + t);
+            osc.frequency.exponentialRampToValueAtTime(f2, now + t + dur);
+
+            // Soft emotional vibrato
+            lfo.frequency.setValueAtTime(5.5, now + t);
+            lfoGain.gain.setValueAtTime(5, now + t);
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+
+            gain.gain.setValueAtTime(0.001, now + t);
+            gain.gain.linearRampToValueAtTime(0.14, now + t + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + t + dur);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + t);
+            lfo.start(now + t);
+            osc.stop(now + t + dur + 0.02);
+            lfo.stop(now + t + dur + 0.02);
+          });
+          return;
+        }
+
+        // Uplifting major-key arpeggio: C5 -> E5 -> G5 -> C6
+        const arp = [523.25, 659.25, 783.99, 1046.5];
+        arp.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const start = now + idx * 0.095;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.14, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.45);
+        });
+
+        // Warm shimmering celebratory C-major chord
+        const chordStart = now + 0.38;
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, chordStart);
+          gain.gain.setValueAtTime(0.001, chordStart);
+          gain.gain.linearRampToValueAtTime(0.065, chordStart + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, chordStart + 1.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(chordStart);
+          osc.stop(chordStart + 1.1);
+        });
+
+        // Subtle high sparkle chimes
+        [1567.98, 2093.0, 2637.02].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const start = now + 0.48 + idx * 0.09;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.05, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.27);
+        });
+      }
+
+      // Tie: Playful, expressive "hmm / shrug" suspended two-tone chime
+      function playTieSound() {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Rising curious "hmm?" tone
+        const osc1 = ctx.createOscillator();
+        const g1 = ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(392.0, now);
+        osc1.frequency.exponentialRampToValueAtTime(440.0, now + 0.16);
+        g1.gain.setValueAtTime(0.001, now);
+        g1.gain.linearRampToValueAtTime(0.13, now + 0.02);
+        g1.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc1.connect(g1);
+        g1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.24);
+
+        // Gentle unresolved suspended chord (C5 + D5 + G5)
+        [523.25, 587.33, 783.99].forEach((freq) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          const start = now + 0.20;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          g.gain.setValueAtTime(0.001, start);
+          g.gain.linearRampToValueAtTime(0.06, start + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, start + 0.48);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.5);
+        });
+      }
+
+      // Crisp "ready-go" swoosh when auto-starting a new round after a tie
+      function playReadyGoSwoosh() {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      // =======================================================================
+      // FULL-VIEWPORT 60FPS PHYSICS CONFETTI ENGINE
+      // =======================================================================
+      let confettiParticles = [];
+      let confettiRafId = null;
+
+      function resizeConfettiCanvas() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeConfettiCanvas);
+      resizeConfettiCanvas();
+
+      function launchConfetti(winner) {
+        resizeConfettiCanvas();
+        const w = confettiCanvas.width;
+        const h = confettiCanvas.height;
+
+        // Predominantly winner-themed palette with small accent sparkles
+        const redPalette = [
+          '#ff1744', '#ff1744', '#ff3b5c', '#ff3b5c', '#ff5252', '#d50000', '#ff6e7f',
+          '#ffd740', '#ffffff'
+        ];
+        const bluePalette = [
+          '#00e5ff', '#00e5ff', '#2979ff', '#2979ff', '#00b0ff', '#40c4ff', '#1e88e5',
+          '#e2e8f0', '#ffffff'
+        ];
+        const palette = winner === 'X' ? redPalette : bluePalette;
+
+        const spawnBurst = (originX, originY, count, angleMin, angleMax, speedMin, speedMax) => {
+          for (let i = 0; i < count; i++) {
+            const angle = angleMin + Math.random() * (angleMax - angleMin);
+            const speed = speedMin + Math.random() * (speedMax - speedMin);
+            confettiParticles.push({
+              x: originX,
+              y: originY,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              size: 6 + Math.random() * 7,
+              aspect: 0.45 + Math.random() * 0.55,
+              color: palette[Math.floor(Math.random() * palette.length)],
+              rotation: Math.random() * Math.PI * 2,
+              rotSpeed: (Math.random() - 0.5) * 0.24,
+              tilt: Math.random() * Math.PI * 2,
+              tiltSpeed: 0.08 + Math.random() * 0.14,
+              gravity: 0.22 + Math.random() * 0.1,
+              drag: 0.985,
+              alpha: 1,
+              decay: 0.0045 + Math.random() * 0.004
+            });
+          }
+        };
+
+        // Multi-burst cannons: Left, Right, and Top shower
+        spawnBurst(0, h * 0.65, 55, -Math.PI * 0.42, -Math.PI * 0.12, 10, 19);
+        spawnBurst(w, h * 0.65, 55, -Math.PI * 0.88, -Math.PI * 0.58, 10, 19);
+        spawnBurst(w * 0.5, -10, 50, Math.PI * 0.15, Math.PI * 0.85, 4, 11);
+
+        if (!confettiRafId) {
+          animateConfetti();
+        }
+      }
+
+      function animateConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const p = confettiParticles[i];
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.x += p.vx + Math.sin(p.tilt) * 0.7;
+          p.y += p.vy;
+          p.rotation += p.rotSpeed;
+          p.tilt += p.tiltSpeed;
+
+          if (p.y > confettiCanvas.height * 0.72) {
+            p.alpha -= p.decay * 2.2;
+          } else {
+            p.alpha -= p.decay * 0.4;
+          }
+
+          if (p.alpha <= 0 || p.y > confettiCanvas.height + 30) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+
+          confettiCtx.save();
+          confettiCtx.globalAlpha = Math.max(0, p.alpha);
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rotation);
+          // 3D tumble flutter illusion
+          confettiCtx.scale(1, Math.cos(p.tilt));
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, (-p.size * p.aspect) / 2, p.size, p.size * p.aspect);
+          confettiCtx.restore();
+        }
+
+        if (confettiParticles.length > 0) {
+          confettiRafId = requestAnimationFrame(animateConfetti);
+        } else {
+          confettiRafId = null;
+        }
+      }
+
+      function clearConfetti() {
+        confettiParticles = [];
+        if (confettiRafId) {
+          cancelAnimationFrame(confettiRafId);
+          confettiRafId = null;
+        }
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+
+      // =======================================================================
+      // SVG TEMPLATES (RETICLE, NEON X WITH LIGHTNING, NEON CONCENTRIC O)
+      // =======================================================================
+      function getReticleSvg() {
+        return `
+          <svg class="cell-reticle" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <path d="M 4 22 L 4 4 L 22 4" stroke="#7dd3fc" stroke-width="2.2"/>
+            <path d="M 78 4 L 96 4 L 96 22" stroke="#7dd3fc" stroke-width="2.2"/>
+            <path d="M 4 78 L 4 96 L 22 96" stroke="#7dd3fc" stroke-width="2.2"/>
+            <path d="M 78 96 L 96 96 L 96 78" stroke="#7dd3fc" stroke-width="2.2"/>
+            <line x1="43" y1="50" x2="57" y2="50" stroke="#7dd3fc" stroke-width="1.6"/>
+            <line x1="50" y1="43" x2="50" y2="57" stroke="#7dd3fc" stroke-width="1.6"/>
+          </svg>
+        `;
+      }
+
+      function getPieceXSvg() {
+        return `
+          <svg class="piece-svg piece-x" viewBox="0 0 100 100" fill="none" aria-label="X">
+            <!-- Outer Crimson Energy Glow -->
+            <path d="M 20 20 L 80 80 M 80 20 L 20 80" stroke="#ff1e4d" stroke-width="15" stroke-linecap="round" opacity="0.45"/>
+            <!-- Main Neon X Bars -->
+            <path d="M 20 20 L 80 80 M 80 20 L 20 80" stroke="#ff4d6d" stroke-width="9.5" stroke-linecap="round"/>
+            <!-- Hot White Core -->
+            <path d="M 20 20 L 80 80 M 80 20 L 20 80" stroke="#ffe5ec" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- Stylized Crackling Electric Arcs -->
+            <path class="lightning" d="M 14 34 L 26 28 L 22 40 L 34 36" stroke="#ffccd5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="lightning" d="M 66 22 L 74 30 L 86 24" stroke="#ffccd5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="lightning" d="M 16 74 L 28 66 L 24 84" stroke="#ffccd5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="lightning" d="M 64 78 L 76 70 L 84 82" stroke="#ffccd5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        `;
+      }
+
+      function getPieceOSvg() {
+        return `
+          <svg class="piece-svg piece-o" viewBox="0 0 100 100" fill="none" aria-label="O">
+            <!-- Outer Halo -->
+            <circle cx="50" cy="50" r="34" stroke="#0284c7" stroke-width="12" opacity="0.42"/>
+            <!-- Primary Neon Ring -->
+            <circle cx="50" cy="50" r="34" stroke="#38bdf8" stroke-width="6.5"/>
+            <circle cx="50" cy="50" r="34" stroke="#e0f2fe" stroke-width="2.2"/>
+            <!-- Inner Concentric Ring -->
+            <circle cx="50" cy="50" r="22" stroke="#7dd3fc" stroke-width="2.8" opacity="0.9"/>
+            <!-- Center Tactical Crosshair -->
+            <line x1="44" y1="50" x2="56" y2="50" stroke="#bae6fd" stroke-width="1.8" opacity="0.75"/>
+            <line x1="50" y1="44" x2="50" y2="56" stroke="#bae6fd" stroke-width="1.8" opacity="0.75"/>
+          </svg>
+        `;
+      }
+
+      // =======================================================================
+      // BOARD INITIALIZATION & RENDERING
+      // =======================================================================
+      function initBoard() {
+        boardEl.innerHTML = '';
+        for (let i = 0; i < 9; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cell';
+          btn.dataset.index = i;
+          btn.setAttribute('role', 'gridcell');
+          btn.setAttribute('aria-label', `Cell ${i + 1}, empty`);
+          btn.innerHTML = getReticleSvg();
+          btn.addEventListener('click', () => handleCellClick(i));
+          boardEl.appendChild(btn);
+        }
+        updateHud();
+      }
+
+      function updateHud() {
+        scoreXEl.textContent = state.scores.X;
+        scoreOEl.textContent = state.scores.O;
+        scoreTiesEl.textContent = state.scores.ties;
+
+        if (state.mode === 'AI') {
+          modeToggleBtn.textContent = 'PLAYER VS AI';
+          labelX.textContent = 'X (YOU)';
+          labelO.textContent = 'O (AI)';
+          difficultyBtn.classList.remove('disabled-diff');
+          difficultyText.textContent = DIFFICULTIES[state.difficultyIndex];
+        } else {
+          modeToggleBtn.textContent = '2P LOCAL';
+          labelX.textContent = 'X (P1)';
+          labelO.textContent = 'O (P2)';
+          difficultyBtn.classList.add('disabled-diff');
+          difficultyText.textContent = '2P MODE';
+        }
+      }
+
+      function setStatus(text, styleClass = '') {
+        statusPill.className = 'status-pill' + (styleClass ? ' ' + styleClass : '');
+        statusText.textContent = text;
+      }
+
+      function updateTurnStatus() {
+        if (state.currentPlayer === 'X') {
+          const label = state.mode === 'AI' ? 'YOUR TURN • X' : 'P1 TURN • X';
+          setStatus(label, '');
+        } else {
+          const label = state.mode === 'AI' ? 'AI TURN • O' : 'P2 TURN • O';
+          setStatus(label, 'turn-o');
+        }
+      }
+
+      // =======================================================================
+      // GAMEPLAY FLOW
+      // =======================================================================
+      function handleCellClick(index) {
+        if (!state.gameActive || state.isAiThinking || state.board[index] !== null) {
+          return;
+        }
+        makeMove(index, state.currentPlayer);
+      }
+
+      function makeMove(index, player) {
+        state.board[index] = player;
+        const cell = boardEl.children[index];
+        cell.classList.add('occupied');
+        cell.setAttribute('aria-label', `Cell ${index + 1}, ${player}`);
+        cell.insertAdjacentHTML('beforeend', player === 'X' ? getPieceXSvg() : getPieceOSvg());
+
+        if (player === 'X') {
+          playPlasmaXSound();
+        } else {
+          playPulseOSound();
+        }
+
+        // Check for Win
+        const winMatch = checkWinner(state.board);
+        if (winMatch) {
+          handleWin(winMatch, player);
+          return;
+        }
+
+        // Check for Tie
+        if (state.board.every(c => c !== null)) {
+          handleTie();
+          return;
+        }
+
+        // Switch Turn
+        state.currentPlayer = player === 'X' ? 'O' : 'X';
+        updateTurnStatus();
+
+        // Trigger AI Move if applicable
+        if (state.mode === 'AI' && state.currentPlayer === 'O' && state.gameActive) {
+          state.isAiThinking = true;
+          setTimeout(() => {
+            if (!state.gameActive) return;
+            const aiMove = chooseAiMove();
+            state.isAiThinking = false;
+            if (aiMove !== null) {
+              makeMove(aiMove, 'O');
+            }
+          }, 360);
+        }
+      }
+
+      function checkWinner(board) {
+        for (const pattern of WIN_PATTERNS) {
+          const [a, b, c] = pattern.cells;
+          if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+            return pattern;
+          }
+        }
+        return null;
+      }
+
+      function handleWin(winMatch, winner) {
+        state.gameActive = false;
+        state.scores[winner]++;
+        updateHud();
+
+        // Highlight winning cells
+        winMatch.cells.forEach(idx => {
+          boardEl.children[idx].classList.add('winner');
+        });
+
+        // Draw animated glowing laser beam
+        const [x1, y1, x2, y2] = winMatch.coords;
+        const color = winner === 'X' ? '#ff4d6d' : '#38bdf8';
+        const glow = winner === 'X' ? 'rgba(255, 42, 85, 0.95)' : 'rgba(56, 189, 248, 0.95)';
+        winLineSvg.innerHTML = `
+          <line class="win-beam" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+                stroke="${color}" stroke-width="11"
+                style="filter: drop-shadow(0 0 8px ${glow});" />
+          <line class="win-beam" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+                stroke="#ffffff" stroke-width="3.8" />
+        `;
+
+        // Screen shake effect
+        consoleStage.classList.remove('shake');
+        void consoleStage.offsetWidth;
+        consoleStage.classList.add('shake');
+
+        const isAiWin = state.mode === 'AI' && winner === 'O';
+        playWinSound(isAiWin);
+
+        // Launch winner-colored confetti celebration
+        launchConfetti(winner);
+
+        if (winner === 'X') {
+          setStatus(state.mode === 'AI' ? '★ YOU WIN! • X' : '★ RED X WINS!', 'win-x');
+          winKicker.textContent = 'CONGRATULATIONS!';
+          winHeadline.textContent = state.mode === 'AI' ? 'RED X WINS!' : 'PLAYER 1 (X) WINS!';
+          winBanner.className = 'win-banner theme-x visible';
+        } else {
+          setStatus(state.mode === 'AI' ? '★ AI WINS! • O' : '★ BLUE O WINS!', 'win-o');
+          winKicker.textContent = isAiWin ? 'MATCH COMPLETE' : 'CONGRATULATIONS!';
+          winHeadline.textContent = isAiWin ? 'AI WINS THE ROUND!' : 'BLUE O WINS!';
+          winBanner.className = 'win-banner theme-o visible';
+        }
+        winBanner.setAttribute('aria-hidden', 'false');
+      }
+
+      function handleTie() {
+        state.gameActive = false;
+        state.scores.ties++;
+        updateHud();
+
+        // Animate TIES counter & grid pulse
+        scoreTiesEl.classList.remove('score-pop');
+        void scoreTiesEl.offsetWidth;
+        scoreTiesEl.classList.add('score-pop');
+
+        boardEl.classList.remove('tie-pulse');
+        void boardEl.offsetWidth;
+        boardEl.classList.add('tie-pulse');
+
+        playTieSound();
+        setStatus('STALEMATE! TIE RECORDED — NEXT ROUND...', 'tie');
+
+        // Automatically start a new round after ~1.6 seconds
+        clearTimeout(state.autoRestartTimer);
+        state.autoRestartTimer = setTimeout(() => {
+          state.autoRestartTimer = null;
+          restartMatch(true);
+        }, 1600);
+      }
+
+      function restartMatch(isAutoRestart = false) {
+        // Cancel any pending tie auto-restart timer
+        if (state.autoRestartTimer) {
+          clearTimeout(state.autoRestartTimer);
+          state.autoRestartTimer = null;
+        }
+
+        if (isAutoRestart) {
+          playReadyGoSwoosh();
+        } else {
+          playClickSound();
+        }
+
+        // Hide winner banner & clear confetti
+        winBanner.className = 'win-banner';
+        winBanner.setAttribute('aria-hidden', 'true');
+        clearConfetti();
+
+        state.board = Array(9).fill(null);
+        state.currentPlayer = 'X';
+        state.gameActive = true;
+        state.isAiThinking = false;
+        winLineSvg.innerHTML = '';
+        boardEl.classList.remove('tie-pulse');
+
+        Array.from(boardEl.children).forEach((cell, i) => {
+          cell.className = 'cell';
+          cell.setAttribute('aria-label', `Cell ${i + 1}, empty`);
+          cell.innerHTML = getReticleSvg();
+        });
+
+        updateTurnStatus();
+      }
+
+      // =======================================================================
+      // AI OPPONENT (EASY, MEDIUM, UNBEATABLE MINIMAX EXPERT)
+      // =======================================================================
+      function getAvailableMoves(board) {
+        const moves = [];
+        for (let i = 0; i < 9; i++) {
+          if (board[i] === null) moves.push(i);
+        }
+        return moves;
+      }
+
+      function chooseAiMove() {
+        const available = getAvailableMoves(state.board);
+        if (available.length === 0) return null;
+
+        const diff = DIFFICULTIES[state.difficultyIndex];
+
+        if (diff === 'EASY') {
+          // 75% random, 25% optimal
+          if (Math.random() < 0.75) {
+            return available[Math.floor(Math.random() * available.length)];
+          }
+          return getBestMoveMinimax(state.board);
+        }
+
+        if (diff === 'MEDIUM') {
+          // Always take immediate win or block immediate loss, otherwise 50% optimal
+          const immediate = findImmediateWinOrBlock(state.board, 'O') ?? findImmediateWinOrBlock(state.board, 'X');
+          if (immediate !== null) return immediate;
+          if (Math.random() < 0.5) {
+            return available[Math.floor(Math.random() * available.length)];
+          }
+          return getBestMoveMinimax(state.board);
+        }
+
+        // EXPERT: 100% Unbeatable Minimax
+        return getBestMoveMinimax(state.board);
+      }
+
+      function findImmediateWinOrBlock(board, player) {
+        for (const pattern of WIN_PATTERNS) {
+          const [a, b, c] = pattern.cells;
+          const vals = [board[a], board[b], board[c]];
+          if (vals.filter(v => v === player).length === 2 && vals.includes(null)) {
+            return pattern.cells[vals.indexOf(null)];
+          }
+        }
+        return null;
+      }
+
+      function getBestMoveMinimax(board) {
+        // Fast opening optimization: take center if free on first AI turn
+        const available = getAvailableMoves(board);
+        if (available.length === 8 && board[4] === null) {
+          return 4;
+        }
+
+        let bestScore = -Infinity;
+        let bestMove = available[0];
+
+        for (const move of available) {
+          board[move] = 'O';
+          const score = minimax(board, 0, false, -Infinity, Infinity);
+          board[move] = null;
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = move;
+          }
+        }
+        return bestMove;
+      }
+
+      function minimax(board, depth, isMaximizing, alpha, beta) {
+        const win = checkWinner(board);
+        if (win) {
+          const winner = board[win.cells[0]];
+          return winner === 'O' ? 10 - depth : depth - 10;
+        }
+        const available = getAvailableMoves(board);
+        if (available.length === 0) return 0;
+
+        if (isMaximizing) {
+          let maxEval = -Infinity;
+          for (const move of available) {
+            board[move] = 'O';
+            const evalScore = minimax(board, depth + 1, false, alpha, beta);
+            board[move] = null;
+            maxEval = Math.max(maxEval, evalScore);
+            alpha = Math.max(alpha, evalScore);
+            if (beta <= alpha) break;
+          }
+          return maxEval;
+        } else {
+          let minEval = Infinity;
+          for (const move of available) {
+            board[move] = 'X';
+            const evalScore = minimax(board, depth + 1, true, alpha, beta);
+            board[move] = null;
+            minEval = Math.min(minEval, evalScore);
+            beta = Math.min(beta, evalScore);
+            if (beta <= alpha) break;
+          }
+          return minEval;
+        }
+      }
+
+      // =======================================================================
+      // HARDWARE BUTTONS & KEYBOARD SHORTCUTS
+      // =======================================================================
+      modeToggleBtn.addEventListener('click', () => {
+        playClickSound();
+        state.mode = state.mode === 'AI' ? '2P' : 'AI';
+        state.scores = { X: 0, O: 0, ties: 0 };
+        updateHud();
+        restartMatch();
+      });
+
+      difficultyBtn.addEventListener('click', () => {
+        playClickSound();
+        if (state.mode !== 'AI') {
+          state.mode = 'AI';
+          state.scores = { X: 0, O: 0, ties: 0 };
+        } else {
+          state.difficultyIndex = (state.difficultyIndex + 1) % DIFFICULTIES.length;
+        }
+        updateHud();
+        restartMatch();
+      });
+
+      restartBtn.addEventListener('click', () => {
+        restartMatch(false);
+      });
+
+      playNextBtn.addEventListener('click', () => {
+        restartMatch(false);
+      });
+
+      soundBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        soundIconOn.style.display = state.soundEnabled ? 'block' : 'none';
+        soundIconOff.style.display = state.soundEnabled ? 'none' : 'block';
+        if (state.soundEnabled) {
+          playClickSound();
+        }
+      });
+
+      // Keyboard support: 1-9 for grid cells, R to restart, M to mute/unmute
+      window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        if (key >= '1' && key <= '9') {
+          handleCellClick(parseInt(key, 10) - 1);
+        } else if (key === 'r') {
+          restartMatch();
+        } else if (key === 'm') {
+          soundBtn.click();
+        }
+      });
+
+      // Boot up console
+      initBoard();
+      updateTurnStatus();
+    })();
+  </script>
+</body>
+</html>
