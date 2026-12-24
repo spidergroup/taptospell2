@@ -167,7 +167,7 @@ export function HomeScreen({
           <section
             id="high-school-categories"
             aria-label="High School Topic Categories"
-            className="w-full flex flex-col items-center"
+            className="w-full flex flex-col items-center mb-10"
           >
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-black mb-6 text-white text-center">
               Select a High School Category!
@@ -192,6 +192,33 @@ export function HomeScreen({
             </div>
           </section>
         )}
+
+        {/* Bonus Games Panel */}
+        <section
+          id="bonus-games"
+          aria-label="Bonus Games"
+          className="bg-slate-800/95 p-5 sm:p-7 md:p-8 rounded-3xl border-2 border-slate-700 shadow-2xl w-full flex flex-col items-center"
+        >
+          <h2 className="text-xl sm:text-2xl md:text-3xl text-white font-black mb-2 text-center">
+            More Games to Play
+          </h2>
+          <p className="text-sm sm:text-base text-slate-300 mb-6 text-center max-w-2xl">
+            Take a break from spelling and jump into an action-packed mini game!
+          </p>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5 w-full">
+            <a
+              href="/hz.html"
+              id="btn-game-humans-vs-zombies"
+              className="btn-3d col-span-2 sm:col-span-3 lg:col-span-2 flex flex-col items-center justify-center py-5 px-4 sm:py-7 sm:px-6 rounded-2xl sm:rounded-3xl font-black text-xl sm:text-2xl md:text-3xl bg-gradient-to-b from-emerald-500 to-green-700 text-white border-2 border-emerald-300 shadow-[0_6px_0_#065f46] transition-all hover:brightness-110 cursor-pointer text-center"
+            >
+              <span>🧟 Humans vs Zombies</span>
+              <span className="mt-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-emerald-900/70 text-emerald-100">
+                3D BloxTown Sandbox • Action
+              </span>
+            </a>
+          </div>
+        </section>
 
         {/* How to Use Tutorial Video */}
         <section
