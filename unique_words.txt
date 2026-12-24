@@ -207,6 +207,7 @@ BELL: "Ring the big gold bell.", "I hear the school bell ring."
 BELLIGERENT: "The belligerent stray dog growled and bared its teeth whenever anyone walked near the fence.", "Because of his belligerent attitude and constant arguing, the player was removed from the game."
 BELONG: "These colorful paintbrushes belong on the art room shelf today.", "Whales and dolphins belong to the group of ocean mammals."
 BELOW: "Thegreen fish swam below the little boat.", "My shoes are hiding below the big bed."
+=======================
 BENEATH: "Earthquakes occur when giant tectonic plates shift deep beneath the Earth's surface.", "Many fascinating creatures live in total darkness beneath the icy crust of the Arctic Ocean."
 BENEFICIAL: "Getting plenty of sleep every night is beneficial for your growing body and helps you focus in school.", "Ladybugs are beneficial insects to have in a garden because they eat pests that harm the plants."
 BENEFIT: "Getting plenty of sleep each night is a huge benefit to your health and focus.", "The new community garden will benefit everyone who lives in our neighborhood."
@@ -406,6 +407,7 @@ CONTRAST: "In our social studies essay, we had to compare and contrast daily lif
 CONTRIBUTE: "Each student decided to contribute two canned goods to the winter food drive.", "Everyone in the group had a clever idea to contribute to our science poster."
 CONTRIBUTION: "Katherine Johnson made a vital contribution to space exploration by calculating the exact flight paths for NASA astronauts.", "Even a small contribution of canned goods can help the local food bank feed families throughout the winter."
 CONTROL: "The pilot used the levers in the cockpit to control the airplane during the windy landing.", "It was hard for Leo to control his excitement when he saw the surprise birthday party."
+=======================
 CONTROVERSY: "The proposal to build a highway through the state forest sparked a major controversy among town residents and environmentalists.", "For centuries, there was scientific controversy over whether the Earth or the Sun was at the center of our solar system."
 CONVENIENT: "The public library is in a convenient location right next to the middle school, so students can walk there after class.", "Reusable water bottles are a convenient way to stay hydrated during soccer practice without creating plastic waste."
 CONVENTIONAL: "Before electric cars were invented, most people drove conventional vehicles that ran on regular gasoline.", "Instead of baking a conventional round birthday cake, she made a giant tower of fruit pancakes."
@@ -605,6 +607,7 @@ EVIDENCE: "Muddy footprints on the rug were evidence of the dog.", "Detectives l
 EXAMINATION: "A close examination of the ancient coin revealed tiny letters carved around the edge.", "The veterinarian gave our kitten a gentle examination to make sure she was healthy."
 EXAMINE: "The kind vet will examine the kitten to check health.", "Let us closely examine the sparkles inside this gray rock."
 EXAMPLE: "The teacher wrote a math example for us.", "Can you give me one good example now?"
+=======================
 EXASPERATION: "After his computer crashed for the third time before he could save his essay, Marcus sighed in total exasperation.", "The puppy's habit of chewing up shoes caused great exasperation for the family until they finally trained him to play with his own toys."
 EXCELLENT: "She did an excellent job on her history project.", "Hot soup tastes excellent on a snowy winter day."
 EXCEPTIONAL: "The young pianist has exceptional talent and can play complex songs from memory.", "Because the weather was exceptional on Saturday, we spent the whole day at the beach."
@@ -840,6 +843,7 @@ LARGE: "The blue whale is a very large creature in oceans.", "We saw a large oak
 LAST: "He ate the last cookie on the plate.", "Friday is the last day of school week."
 LAUGH: "The funny puppy made me laugh.", "We like to play and laugh."
 LEADERSHIP: "Thanks to the calm leadership of our team captain, we stayed focused and won the championship game.", "Good leadership means listening to everyone's ideas and helping the group work together fairly."
+=======================
 LEARN: "We will learn how butterflies grow in science class today.", "It is fun to learn songs on the wooden guitar."
 LEFT: "Turn left when you reach the big tree.", "She left her red backpack on the bus."
 LEGISLATION: "Lawmakers voted to pass new legislation that protects endangered animals and their forest habitats.", "The city council debated the proposed legislation to lower the speed limit near elementary schools."
@@ -1093,6 +1097,7 @@ SIX: "I have six red toy cars.", "There are six ducks in water."
 SKEPTICAL: "Many people were initially skeptical that a heavier-than-air machine could ever fly across the ocean.", "A good scientist remains skeptical of new claims until repeatable experiments provide solid evidence."
 SLEEP: "The baby is going to sleep.", "My dog likes to sleep all day."
 SMALL: "The brown mouse is very small.", "I see a small green bug."
+=======================
 SO: "The sun is so hot today.", "I am so glad you came."
 SOAP: "Wash your hands with pink soap.", "The soap makes lots of bubbles."
 SOLUTION: "Our smart team found a clever solution to the puzzle.", "We mixed sugar and warm water to make a solution."

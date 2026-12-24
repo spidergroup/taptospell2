@@ -147,7 +147,7 @@ export function unlockAudio(): void {
     silentAudio.volume = 0.01;
     const p = silentAudio.play();
     if (p && typeof p.catch === 'function') {
-      p.catch(() => {});
+      p.catch(() => { });
     }
   } catch {
     // ignore
@@ -159,7 +159,7 @@ export function unlockAudio(): void {
     if (ctx.state === 'suspended') {
       const resumePromise = ctx.resume();
       if (resumePromise && typeof resumePromise.catch === 'function') {
-        resumePromise.catch(() => {});
+        resumePromise.catch(() => { });
       }
     }
     try {
@@ -219,7 +219,7 @@ export function setupAudioUnlockListeners(): void {
           registerCustomWordAudio(list);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch('/audio/sentences/manifest.json')
       .then((res) => (res.ok ? res.json() : []))
@@ -228,7 +228,7 @@ export function setupAudioUnlockListeners(): void {
           registerCustomSentenceAudio(list);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch('/voices/grade1/manifest.json')
       .then((res) => (res.ok ? res.json() : []))
@@ -237,7 +237,7 @@ export function setupAudioUnlockListeners(): void {
           registerGrade1VoiceAudio(list);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }
 }
 
@@ -303,7 +303,7 @@ export function playTone(
   if (audioCtx.state === 'suspended') {
     const resumePromise = audioCtx.resume();
     if (resumePromise && typeof resumePromise.then === 'function') {
-      resumePromise.then(executeTone).catch(() => {});
+      resumePromise.then(executeTone).catch(() => { });
     } else {
       executeTone();
     }
@@ -367,7 +367,7 @@ export function speakWord(word: string, onComplete?: () => void): void {
   if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
     const p = sharedAudioCtx.resume();
     if (p && typeof p.catch === 'function') {
-      p.catch(() => {});
+      p.catch(() => { });
     }
   }
 
@@ -436,7 +436,7 @@ export function speakSentence(sentence: string): void {
   if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
     const p = sharedAudioCtx.resume();
     if (p && typeof p.catch === 'function') {
-      p.catch(() => {});
+      p.catch(() => { });
     }
   }
 

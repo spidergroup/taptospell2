@@ -243,7 +243,7 @@ describe('audio.ts — Web Audio API Synthesizer & Web Speech API TTS', () => {
       constructor(src: string) {
         this.src = src;
       }
-      addEventListener() {}
+      addEventListener() { }
     }
     Object.defineProperty(globalThis, 'Audio', {
       value: MockAudio,
