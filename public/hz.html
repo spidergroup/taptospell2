@@ -570,7 +570,7 @@
   </div>
 
   <!-- ========================================================================
-       SAVE / LOAD JSON & COOKIE MODAL
+       SAVE / LOAD JSON & LOCALSTORAGE MODAL
        ======================================================================== -->
   <div id="saveModal" class="fixed inset-0 z-45 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-3">
     <div class="bg-slate-900/95 text-white rounded-3xl w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl border-2 border-teal-400 p-5">
@@ -580,7 +580,7 @@
       </div>
 
       <p class="text-xs text-slate-300 mb-3">
-        Progress auto-saves to browser cookies every <strong>30 seconds</strong>. You can also copy your JSON save or paste saved JSON below to restore any session.
+        Progress auto-saves to your browser's <strong>localStorage</strong> every <strong>30 seconds</strong> and loads automatically when you refresh. You can also copy your JSON save or paste saved JSON below to restore any session.
       </p>
 
       <div class="flex flex-wrap gap-2 mb-3">
@@ -813,9 +813,11 @@
       let hatColorCursor = 0;
 
       // =======================================================================
-      // SANDBOX-SAFE STORAGE (CHUNKED COOKIES + LOCALSTORAGE + MEMORY FALLBACK)
+      // LOCALSTORAGE-FIRST SAVE STORAGE (WITH LEGACY COOKIE & MEMORY FALLBACK)
       // =======================================================================
       const memoryStore = {};
+      const LOCAL_SAVE_KEY = 'bloxtown_hvz_save_v1';
+      const LEGACY_LOCAL_KEY = 'bloxtown_hvz_mirror';
       const SAVE_PREFIX = 'bloxtown_hvz_save_';
 
       function safeLocalGet(key) {
@@ -830,21 +832,12 @@
         try { window.localStorage.removeItem(key); } catch (e) {}
       }
 
-      function writeCookieChunks(jsonStr) {
-        safeLocalSet('bloxtown_hvz_mirror', jsonStr);
-        try {
-          const encoded = encodeURIComponent(jsonStr);
-          const chunkSize = 3200;
-          const count = Math.ceil(encoded.length / chunkSize);
-          document.cookie = `${SAVE_PREFIX}n=${count}; path=/; max-age=2592000; SameSite=Lax`;
-          for (let i = 0; i < count; i++) {
-            const part = encoded.slice(i * chunkSize, (i + 1) * chunkSize);
-            document.cookie = `${SAVE_PREFIX}${i}=${part}; path=/; max-age=2592000; SameSite=Lax`;
-          }
-        } catch (e) {}
+      function writeSavedProgress(jsonStr) {
+        safeLocalSet(LOCAL_SAVE_KEY, jsonStr);
+        safeLocalSet(LEGACY_LOCAL_KEY, jsonStr);
       }
 
-      function readCookieChunks() {
+      function readLegacyCookieChunks() {
         try {
           const map = {};
           const raw = document.cookie || '';
@@ -860,17 +853,24 @@
           if (count > 0) {
             let joined = '';
             for (let i = 0; i < count; i++) {
-              if (map[`${SAVE_PREFIX}${i}`] === undefined) return safeLocalGet('bloxtown_hvz_mirror');
+              if (map[`${SAVE_PREFIX}${i}`] === undefined) return null;
               joined += map[`${SAVE_PREFIX}${i}`];
             }
             return decodeURIComponent(joined);
           }
         } catch (e) {}
-        return safeLocalGet('bloxtown_hvz_mirror');
+        return null;
       }
 
-      function clearCookieChunks() {
-        safeLocalRemove('bloxtown_hvz_mirror');
+      function readSavedProgress() {
+        const fromLocal = safeLocalGet(LOCAL_SAVE_KEY) || safeLocalGet(LEGACY_LOCAL_KEY);
+        if (fromLocal) return fromLocal;
+        return readLegacyCookieChunks();
+      }
+
+      function clearSavedProgress() {
+        safeLocalRemove(LOCAL_SAVE_KEY);
+        safeLocalRemove(LEGACY_LOCAL_KEY);
         try {
           document.cookie = `${SAVE_PREFIX}n=0; path=/; max-age=0; SameSite=Lax`;
           for (let i = 0; i < 20; i++) {
@@ -2065,12 +2065,12 @@
         };
       }
 
-      function saveGameToCookie(silent = false) {
+      function saveGameToLocalStorage(silent = false) {
         try {
           const json = JSON.stringify(serializeGameState());
-          writeCookieChunks(json);
+          writeSavedProgress(json);
           if (!saveModal.classList.contains('hidden')) saveJsonTextarea.value = json;
-          if (!silent) showToast('💾 Progress saved to cookie!');
+          if (!silent) showToast('💾 Progress saved to localStorage!');
         } catch (e) {
           if (!silent) showToast('⚠️ Could not save progress.');
         }
@@ -2139,8 +2139,8 @@
         saveModal.classList.add('hidden');
         saveModal.classList.remove('flex');
       };
-      document.getElementById('saveNowBtn').onclick = () => saveGameToCookie(false);
-      document.getElementById('pauseSaveBtn').onclick = () => saveGameToCookie(false);
+      document.getElementById('saveNowBtn').onclick = () => saveGameToLocalStorage(false);
+      document.getElementById('pauseSaveBtn').onclick = () => saveGameToLocalStorage(false);
       document.getElementById('copyJsonBtn').onclick = () => {
         saveJsonTextarea.value = JSON.stringify(serializeGameState());
         saveJsonTextarea.select();
@@ -2150,13 +2150,13 @@
       document.getElementById('loadJsonBtn').onclick = () => {
         const ok = loadGameFromJson(saveJsonTextarea.value.trim(), false);
         if (ok) {
-          writeCookieChunks(saveJsonTextarea.value.trim());
+          writeSavedProgress(saveJsonTextarea.value.trim());
           saveModal.classList.add('hidden');
           saveModal.classList.remove('flex');
         }
       };
       document.getElementById('resetWorldBtn').onclick = () => {
-        clearCookieChunks();
+        clearSavedProgress();
         player.pos.set(0, 0, 10);
         player.hp = 100; player.hunger = 100; player.kos = 0;
         player.inv = { coins: 25, stone: 0, iron: 0, gold: 0, diamond: 0, food: 3, medkit: 2 };
@@ -2920,9 +2920,9 @@
       }
 
       // =======================================================================
-      // INITIALIZE ENTITIES & SAFE AUTO-LOAD FROM COOKIE
+      // INITIALIZE ENTITIES & AUTO-LOAD FROM LOCALSTORAGE FIRST
       // =======================================================================
-      const savedRaw = readCookieChunks();
+      const savedRaw = readSavedProgress();
       if (!savedRaw || !loadGameFromJson(savedRaw, true)) {
         spawnDefaultWorldEntities();
       } else {
@@ -2945,11 +2945,11 @@
         pollGamepad(dt);
 
         if (!isPaused) {
-          // 30-Second Auto-Save
+          // 30-Second Auto-Save to localStorage
           autoSaveTimer -= dt;
           if (autoSaveTimer <= 0) {
             autoSaveTimer = 30.0;
-            saveGameToCookie(true);
+            saveGameToLocalStorage(true);
             showToast('💾 Auto-saved progress');
           }
 
