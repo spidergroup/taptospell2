@@ -102,12 +102,19 @@ export function hasCustomSentenceAudio(sentence: string): boolean {
   return customAudioSentences.has(getSentenceAudioKey(sentence));
 }
 
-export function registerGrade1VoiceAudio(files: string[]): void {
+export function registerGrade1VoiceAudio(files: string[], subDir = 'level1'): void {
   grade1VoiceManifestLoaded = true;
   for (const file of files) {
     if (!file) continue;
-    const normalized = file.toLowerCase().endsWith('.mp3') ? file : `${file}.mp3`;
-    grade1VoiceFiles.set(normalized.toLowerCase(), normalized);
+    const clean = file.replace(/\\/g, '/').replace(/^\/+/, '');
+    const normalized = clean.toLowerCase().endsWith('.mp3') ? clean : `${clean}.mp3`;
+    const hasSlash = normalized.includes('/');
+    const relPath = hasSlash ? normalized : subDir ? `${subDir}/${normalized}` : normalized;
+    const baseName = normalized.split('/').pop() ?? normalized;
+    const key = baseName.toLowerCase();
+    if (!grade1VoiceFiles.has(key)) {
+      grade1VoiceFiles.set(key, relPath);
+    }
   }
 }
 
@@ -122,7 +129,7 @@ export function getGrade1VoiceAudioUrl(
     const actual = grade1VoiceFiles.get(targetLower);
     return actual ? `/voices/grade1/${actual}` : null;
   }
-  return `/voices/grade1/${word.toUpperCase()}${suffix}.mp3`;
+  return `/voices/grade1/level1/${word.toUpperCase()}${suffix}.mp3`;
 }
 
 /**
