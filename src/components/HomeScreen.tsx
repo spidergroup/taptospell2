@@ -206,7 +206,7 @@ export function HomeScreen({
             Take a break from spelling and jump into an action-packed mini game!
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5 w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5 w-full">
             <a
               href="/hz.html"
               id="btn-game-humans-vs-zombies"
@@ -226,6 +226,17 @@ export function HomeScreen({
               <span>❌⭕ Tic Tac Toe</span>
               <span className="mt-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-amber-900/70 text-amber-100">
                 Mecha Console • vs AI or 2P
+              </span>
+            </a>
+
+            <a
+              href="/avian-hunt.html"
+              id="btn-game-avian-hunt"
+              className="btn-3d flex flex-col items-center justify-center py-5 px-4 sm:py-7 sm:px-6 rounded-2xl sm:rounded-3xl font-black text-xl sm:text-2xl md:text-3xl bg-gradient-to-b from-sky-500 to-blue-700 text-white border-2 border-sky-300 shadow-[0_6px_0_#1e3a8a] transition-all hover:brightness-110 cursor-pointer text-center"
+            >
+              <span>🦆 Avian Hunt</span>
+              <span className="mt-2 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold bg-sky-900/70 text-sky-100">
+                3D Hunting Sim • 7 Weapons
               </span>
             </a>
           </div>
