@@ -9,7 +9,7 @@ import {
 } from '../data/words';
 import { getAllSeoPages } from '../lib/seo';
 import type { GameState } from '../lib/storage';
-import { PlayIcon, VolumeHighIcon, VolumeMuteIcon } from './Icons';
+import { PlayIcon, RefreshIcon, VolumeHighIcon, VolumeMuteIcon } from './Icons';
 
 export interface HomeScreenProps {
   selectedGrade: GradeLevel;
@@ -41,6 +41,81 @@ export function formatContinueDetails(savedGame: GameState): string {
     return `Grade ${savedGame.grade} • Level ${savedGame.level}`;
   }
   return `${catStr} • Grade ${savedGame.grade} • Level ${savedGame.level}`;
+}
+
+export async function clearAllBrowserDataAndReload(): Promise<void> {
+  if (typeof window === 'undefined') return;
+
+  try {
+    window.localStorage.clear();
+  } catch {
+    // ignore
+  }
+
+  try {
+    window.sessionStorage.clear();
+  } catch {
+    // ignore
+  }
+
+  try {
+    const cookies = document.cookie ? document.cookie.split(';') : [];
+    const hostParts = window.location.hostname.split('.');
+    const domains = ['', window.location.hostname];
+    if (hostParts.length > 1) {
+      domains.push(`.${hostParts.slice(-2).join('.')}`);
+    }
+    const paths = ['/', window.location.pathname];
+
+    for (const cookie of cookies) {
+      const eqPos = cookie.indexOf('=');
+      const name = (eqPos > -1 ? cookie.slice(0, eqPos) : cookie).trim();
+      if (!name) continue;
+      for (const p of paths) {
+        document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${p}`;
+        for (const d of domains) {
+          if (d) {
+            document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=${p}; domain=${d}`;
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  try {
+    if ('caches' in window) {
+      const cacheNames = await window.caches.keys();
+      await Promise.all(cacheNames.map((name) => window.caches.delete(name)));
+    }
+  } catch {
+    // ignore
+  }
+
+  try {
+    if ('indexedDB' in window && typeof window.indexedDB.databases === 'function') {
+      const dbs = await window.indexedDB.databases();
+      await Promise.all(
+        dbs
+          .map((db) => db.name)
+          .filter((name): name is string => Boolean(name))
+          .map(
+            (name) =>
+              new Promise<void>((resolve) => {
+                const req = window.indexedDB.deleteDatabase(name);
+                req.onsuccess = () => resolve();
+                req.onerror = () => resolve();
+                req.onblocked = () => resolve();
+              })
+          )
+      );
+    }
+  } catch {
+    // ignore
+  }
+
+  window.location.replace('/');
 }
 
 export function HomeScreen({
@@ -328,6 +403,27 @@ export function HomeScreen({
           </details>
         </footer>
       </div>
+
+      {/* Bottom-Right Fresh Reset & Reload Button */}
+      <button
+        type="button"
+        id="btn-fresh-reset"
+        onClick={() => {
+          if (
+            typeof window !== 'undefined' &&
+            window.confirm(
+              'Clear all saved progress, cookies, and browser storage to start fresh?'
+            )
+          ) {
+            void clearAllBrowserDataAndReload();
+          }
+        }}
+        title="Clear all saved data, cookies, and refresh to start fresh"
+        aria-label="Clear all saved data, cookies, and refresh to start fresh"
+        className="btn-3d fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-800/95 hover:bg-rose-600 text-slate-200 hover:text-white border-2 border-slate-600 hover:border-rose-300 shadow-[0_4px_0_#1e293b] hover:shadow-[0_4px_0_#9f1239] flex items-center justify-center transition-all cursor-pointer"
+      >
+        <RefreshIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+      </button>
     </main>
   );
 }

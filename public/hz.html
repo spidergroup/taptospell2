@@ -671,7 +671,7 @@
   <div id="save-modal" class="modal-backdrop">
     <div class="glass-card modal-card">
       <div class="modal-header">
-        <span class="modal-title">💾 Save / Load World (localStorage + 30s Auto-Save)</span>
+        <span class="modal-title">💾 Save / Load World (Cookie JSON + 30s Auto-Save)</span>
         <button class="hud-btn" onclick="closeAllModals()">✕ Close</button>
       </div>
       <div class="hud-group">
@@ -680,7 +680,7 @@
         <button id="btn-reset-world" class="hud-btn active-off">🗑 Reset World</button>
       </div>
       <div id="reset-confirm-bar" style="display:none;background:rgba(127,29,29,0.5);padding:8px 10px;border-radius:8px;align-items:center;justify-content:space-between;font-size:12px;">
-        <span>Clear saved progress &amp; reset world?</span>
+        <span>Clear saved cookies &amp; reset world?</span>
         <div style="display:flex;gap:6px;">
           <button id="btn-confirm-reset" class="hud-btn active-off">Yes, Reset</button>
           <button onclick="document.getElementById('reset-confirm-bar').style.display='none'" class="hud-btn">Cancel</button>
@@ -2293,7 +2293,7 @@
     }
 
     // =========================================================================
-    // 10. LOCALSTORAGE-FIRST JSON SAVE & LOAD (WITH LEGACY COOKIE FALLBACK)
+    // 10. CHUNKED COOKIE JSON SAVE & LOAD
     // =========================================================================
     function serializeWorld() {
       return {
@@ -2332,14 +2332,6 @@
       } catch (e) { return null; }
     }
 
-    function readLocalSave() {
-      try {
-        return localStorage.getItem(LS_SAVE_KEY);
-      } catch (e) {
-        return null;
-      }
-    }
-
     function clearSavedData() {
       try {
         localStorage.removeItem(LS_SAVE_KEY);
@@ -2351,8 +2343,8 @@
     function saveWorld(msg = 'Auto-saved') {
       try {
         const json = JSON.stringify(serializeWorld());
-        try { localStorage.setItem(LS_SAVE_KEY, json); } catch (e) {}
         writeChunkedCookies(json);
+        localStorage.setItem(LS_SAVE_KEY, json);
         if (msg) showToast(msg);
       } catch (e) {}
     }
@@ -2749,7 +2741,7 @@
       syncRespawnUI();
       renderHotbar();
 
-      const saved = readLocalSave() || readChunkedCookies();
+      const saved = readChunkedCookies() || localStorage.getItem(LS_SAVE_KEY);
       if (!saved || !loadWorldFromJSON(saved)) {
         buildStarterVehicles();
         spawnInitialPopulation();
